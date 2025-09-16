@@ -12,9 +12,9 @@ Lightweight local OAuth server for Google Calendar access.
     • POST /oauth2/logout      -> delete saved token for ?email=<addr>
 
 Env vars (optional):
-    PORT=8080
+    PORT=8000
     HOST=localhost
-    OAUTH_REDIRECT_URI=http://localhost:8080/oauth2callback
+    OAUTH_REDIRECT_URI=http://localhost:8000/oauth2callback
     GOOGLE_CREDENTIALS_PATH=./credentials.json
 """
 
@@ -208,15 +208,20 @@ def api_calendar_freebusy():
 
 # -------------------- Main --------------------
 if __name__ == "__main__":
-    host = _env("HOST", "localhost")
-    port = int(_env("PORT", "8000"))
-    debug = _env("DEBUG", "false").lower() in ("1", "true", "yes", "y")
+    host = os.environ.get("HOST", "localhost")
+    port = int(os.environ.get("PORT", "8000"))
+    debug = os.environ.get("DEBUG", "false").lower() in ("1", "true", "yes", "y")
+    use_https = os.environ.get("USE_HTTPS", "false").lower() in ("1", "true", "yes", "y")
 
-    # Friendly console hints
+    scheme = "https" if use_https else "http"
+    ssl_ctx = "adhoc" if use_https else None
+
     print("== Local OAuth Server ==")
     print(f"Credentials: {CREDENTIALS_PATH} ({'OK' if os.path.exists(CREDENTIALS_PATH) else 'MISSING'})")
-    print(f"Redirect URI: {REDIRECT_URI}")
+    print(f"Redirect URI (from tools): {REDIRECT_URI}")
     print(f"Tokens dir:   {TOKENS_DIR}")
-    print(f"Open:         http://{host}:{port}/")
-    app.run(host="localhost", port=8080, debug=True, ssl_context="adhoc")
+    print(f"Open:         {scheme}://{host}:{port}/")
+
+    app.run(host=host, port=port, debug=debug, ssl_context=ssl_ctx)
+
 
